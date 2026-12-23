@@ -2,21 +2,42 @@
 
 Conversor de videos para Windows x64 con interfaz nativa en [Blood](https://github.com/anomalyco/blood/tree/v0.0.19/pkg/ui). La aplicación se llama **CursoWebM** y comprime grabaciones de cursos con AV1 y audio Opus mono. Todo se procesa en tu equipo.
 
+**[Descargar CursoWebM.exe para Windows x64](https://github.com/sxoni/converfree-Blood/releases/latest/download/CursoWebM.exe)** · [Versiones y sumas SHA-256](https://github.com/sxoni/converfree-Blood/releases)
+
+Necesitas [FFmpeg para Windows x64](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip). Extrae `bin/ffmpeg.exe` del ZIP y colócalo junto a `CursoWebM.exe`. Para ejecutar la aplicación puedes prescindir de Docker y del compilador de Blood.
+
 ## Uso
 
 1. Abre `CursoWebM.exe` con `ffmpeg.exe` en la misma carpeta.
 2. Pulsa **Seleccionar videos**. Puedes elegir varios archivos de una carpeta.
-3. Elige un perfil y pulsa **Convertir a WebM**.
+3. Elige un perfil y un modo de codificación. Pulsa **Convertir a WebM**.
+
+| Modo | Funcionamiento |
+| --- | --- |
+| Automático | Prueba NVENC, Intel QSV y AMD AMF con un fotograma AV1. Si ninguno funciona o falla la conversión por GPU, usa CPU. |
+| CPU | Codifica con SVT-AV1. Recomendado para priorizar el tamaño y evitar el tiempo de detección. |
+| GPU | Requiere un codificador AV1 compatible. Si no está disponible, muestra un aviso. |
+| Híbrido | NVIDIA decodifica y escala con CUDA. La CPU comprime con SVT-AV1. Requiere una entrada compatible con NVDEC y el filtro `scale_cuda`. |
+
+La GeForce RTX 3060 admite el modo Híbrido. En este modelo, Automático selecciona CPU porque NVENC carece de codificación AV1. Las pruebas de esta versión cubren CPU, Híbrido y la detección de GPU no compatible. Falta validar la codificación AV1 por hardware en equipos compatibles.
 
 Los archivos se procesan en serie y se guardan junto a los originales. Si ya existe el nombre de destino, la aplicación añade un número. Usa **Cancelar** para detener el lote antes de cerrar la ventana.
 
-| Perfil | Resolución máxima | FPS máximos | CRF | Audio | Uso recomendado |
+| Perfil | Resolución máxima | FPS máximos | CRF en CPU e híbrido | Audio | Uso recomendado |
 | --- | --- | ---: | ---: | ---: | --- |
 | Mínimo | 1280 × 720 | 15 | 41 | 28 kb/s | Diapositivas y clases habladas |
 | Equilibrado | 1920 × 1080 | 24 | 35 | 40 kb/s | Tutoriales con texto pequeño |
 | Detalle | Original, ajustada a dimensiones pares | 30 | 30 | 56 kb/s | Código y capturas detalladas |
 
 El tamaño final depende de la fuente. Prueba una lección antes de convertir un curso completo. Se conserva la primera pista de video y, si existe, la primera pista de audio. Los subtítulos independientes y las pistas de audio adicionales quedan fuera del WebM. Un archivo incompatible detiene el lote.
+
+## ¿Cuánto se ahorra?
+
+![Gráfico de ahorro por perfil y tipo de contenido](benchmark/ahorro.svg)
+
+En dos clips sintéticos de 720p, Mínimo redujo el tamaño un **54,58 %** y un **73,11 %**. Detalle aumentó el tamaño del ejemplo con movimiento un **26,78 %**. El modo Híbrido tardó más en cinco de seis pruebas. Las mediciones incluyen cambios de FPS y audio, y no garantizan la misma calidad perceptual ni el mismo ahorro en otros videos.
+
+[Ver las 12 mediciones y repetir la prueba](benchmark/README.md) · [CSV](benchmark/resultados.csv) · [JSON](benchmark/resultados.json)
 
 ## Compilar en Windows x64
 
@@ -48,7 +69,7 @@ Necesitas Docker Desktop en modo de contenedores Linux, Git, curl y tar. Ejecuta
 
 - [motor/main.blood](motor/main.blood) implementa la ventana, los perfiles y la actualización del progreso.
 - [motor/bridge.c](motor/bridge.c) conecta el selector de Windows, la cola de archivos y el proceso de FFmpeg.
-- [pruebas/test.c](pruebas/test.c) permite probar el puente por separado. Espera un archivo local `pruebas/curso_sintetico.mp4` y un ejecutable de prueba junto a FFmpeg, iniciado desde la raíz.
+- [pruebas/test.c](pruebas/test.c) permite probar el puente por separado. Compílalo como aplicación de consola de Windows con `comdlg32` y `user32`. Coloca el ejecutable junto a FFmpeg. Recibe el modo (0–3 según la tabla), el perfil (0–2), la ruta del video y, opcionalmente, milisegundos hasta cancelar.
 
 Para comprobar la aplicación, convierte un MP4 corto dos veces. Deben aparecer dos WebM reproducibles y el MP4 debe permanecer intacto. Comprueba también el texto pequeño y el audio.
 

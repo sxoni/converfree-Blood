@@ -1,0 +1,122 @@
+﻿[
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Mínimo",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  138296,
+        "reduccion_pct":  54.58,
+        "segundos":  0.89
+    },
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Equilibrado",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  203910,
+        "reduccion_pct":  33.03,
+        "segundos":  0.99
+    },
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Detalle",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  251532,
+        "reduccion_pct":  17.39,
+        "segundos":  1.17
+    },
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Mínimo",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  138296,
+        "reduccion_pct":  54.58,
+        "segundos":  0.97
+    },
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Equilibrado",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  203910,
+        "reduccion_pct":  33.03,
+        "segundos":  1.18
+    },
+    {
+        "escena":  "diapositivas",
+        "perfil":  "Detalle",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  304472,
+        "salida_bytes":  251532,
+        "reduccion_pct":  17.39,
+        "segundos":  1.32
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Mínimo",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  1602386,
+        "reduccion_pct":  73.11,
+        "segundos":  1.64
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Equilibrado",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  4249821,
+        "reduccion_pct":  28.67,
+        "segundos":  1.89
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Detalle",
+        "modo":  "CPU",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  7553430,
+        "reduccion_pct":  -26.78,
+        "segundos":  2.33
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Mínimo",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  1602386,
+        "reduccion_pct":  73.11,
+        "segundos":  1.88
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Equilibrado",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  4249821,
+        "reduccion_pct":  28.67,
+        "segundos":  2.11
+    },
+    {
+        "escena":  "pantalla",
+        "perfil":  "Detalle",
+        "modo":  "Hibrido",
+        "encoder":  "libsvtav1",
+        "entrada_bytes":  5957952,
+        "salida_bytes":  7553430,
+        "reduccion_pct":  -26.78,
+        "segundos":  2.3
+    }
+]

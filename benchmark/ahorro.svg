@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="426" viewBox="0 0 860 426" role="img" aria-label="Ahorro de espacio frente al MP4 original por perfil">
+<rect width="860" height="426" rx="14" fill="#101923"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f2f6fa"><text x="28" y="42" font-size="23" font-weight="700">Ahorro de espacio frente al MP4 original</text>
+<text x="28" y="70" font-size="15" fill="#b5c6d6">Dos clips sintéticos de 15 segundos · WebM con AV1 y Opus · CPU e híbrido</text>
+<path d="M365 90V369" stroke="#6d8398" stroke-width="1.5"/>
+<g font-size="16"><text x="28" y="118" fill="#c1cddd" font-weight="bold">Diapositivas</text><text x="145" y="118">Mínimo</text><rect x="365" y="103" width="272.9" height="20" rx="4" fill="#64dcc0"/><text x="649.9" y="118" font-weight="bold" fill="#64dcc0">54,58 %</text></g>
+<g font-size="16"><text x="145" y="158">Equilibrado</text><rect x="365" y="143" width="165.15" height="20" rx="4" fill="#64dcc0"/><text x="542.15" y="158" font-weight="bold" fill="#64dcc0">33,03 %</text></g>
+<g font-size="16"><text x="145" y="198">Detalle</text><rect x="365" y="183" width="86.95" height="20" rx="4" fill="#64dcc0"/><text x="463.95" y="198" font-weight="bold" fill="#64dcc0">17,39 %</text></g>
+<g font-size="16"><text x="28" y="272" fill="#c1cddd" font-weight="bold">Pantalla</text><text x="145" y="272">Mínimo</text><rect x="365" y="257" width="365.55" height="20" rx="4" fill="#64dcc0"/><text x="742.55" y="272" font-weight="bold" fill="#64dcc0">73,11 %</text></g>
+<g font-size="16"><text x="145" y="312">Equilibrado</text><rect x="365" y="297" width="143.35000000000002" height="20" rx="4" fill="#64dcc0"/><text x="520.35" y="312" font-weight="bold" fill="#64dcc0">28,67 %</text></g>
+<g font-size="16"><text x="145" y="352">Detalle</text><rect x="231.1" y="337" width="133.9" height="20" rx="4" fill="#ffae85"/><text x="377" y="352" font-weight="bold" fill="#ffae85">−26,78 %</text></g>
+<text x="28" y="399" font-size="15" fill="#b5c6d6">El valor negativo indica que el WebM ocupó más espacio. La calidad visual cambia según el perfil.</text></g></svg>

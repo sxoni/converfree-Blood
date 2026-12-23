@@ -13,4 +13,4 @@ find pkg -name package.blood -exec sed -i "/batches: \[/,/^    ]/d" {} +;
 export BLOOD_CC=/src/cc
 blood check motor
 blood lint motor
-blood build motor.main --target x86_64-pc-windows-msvc -o /work/CursoWebM/CursoWebM.exe
+blood build motor.main --release --opt z --target x86_64-pc-windows-msvc -o /work/CursoWebM/CursoWebM.exe

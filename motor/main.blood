@@ -2,6 +2,7 @@ namespace motor
 
 extern service Bridge {
     fn pick() -> i32 = "curso_pick";
+    fn device(device: i32) -> i32 = "curso_device";
     fn start(mode: i32) -> i32 = "curso_start";
     fn cancel() -> i32 = "curso_cancel";
     fn status() -> i32 = "curso_status";
@@ -9,11 +10,12 @@ extern service Bridge {
 }
 
 @derive(Copy, Eq)
-pub enum Msg { Pick, Minimum, Balanced, Detail, Start, Cancel, Refresh }
+pub enum Msg { Pick, Minimum, Balanced, Detail, Auto, Cpu, Gpu, Hybrid, Start, Cancel, Refresh }
 
 pub struct State {
     count: i32 = 0
     mode: i32 = 0
+    device: i32 = 0
     status: i32 = 0
     detail: str = "Selecciona uno o varios videos para comenzar."
 }
@@ -23,18 +25,18 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let heading = v.style(ui.Style.plain().with_font(ui.Font.sized(13.0, 0)).with_color(ui.Color.from_rgb(0x9da8b6, 1.0)))
     let button = v.style(ui.Style.plain().with_bg(ui.Color.from_rgb(0x303a49, 1.0)).with_hover_bg(ui.Color.from_rgb(0x465467, 1.0)).with_color(ui.Color.from_rgb(0xffffff, 1.0)).with_pad_xy(14.0, 9.0).with_radius(7.0))
     let primary = v.style(ui.Style.plain().with_bg(ui.Color.from_rgb(0x517cd9, 1.0)).with_hover_bg(ui.Color.from_rgb(0x6790ed, 1.0)).with_color(ui.Color.from_rgb(0xffffff, 1.0)).with_pad_xy(14.0, 9.0).with_radius(7.0))
-    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 18.0 }.with_pad_all(30.0)) { mut v =>
+    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }.with_pad_all(20.0)) { mut v =>
         v.label_styled("CursoWebM", title)
-        v.col("files", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
+        v.col("files", ui.Box { w: .Fill, gap: 5.0 }.with_pad_all(6.0)) { mut v =>
             v.label_styled("01   ARCHIVOS", heading)
             v.button_styled("pick", "Seleccionar videos", button, Msg.Pick)
             if s.count > 0 {
-                v.label("${s.count} archivo(s) seleccionado(s)")
+                v.label("Videos seleccionados · ${s.count}")
             } else {
                 v.label("Puedes seleccionar varios archivos a la vez.")
             }
         }
-        v.col("profiles", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
+        v.col("profiles", ui.Box { w: .Fill, gap: 5.0 }.with_pad_all(6.0)) { mut v =>
             v.label_styled("02   CALIDAD", heading)
             v.row("choices", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
                 v.button_styled("min", if s.mode == 0 { "● Mínimo" } else { "○ Mínimo" }, button, Msg.Minimum)
@@ -49,8 +51,26 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 v.label("Resolución original · 30 fps · mayor detalle")
             }
         }
-        v.col("action", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
-            v.label_styled("03   CONVERSIÓN", heading)
+        v.col("device", ui.Box { w: .Fill, gap: 5.0 }.with_pad_all(6.0)) { mut v =>
+            v.label_styled("03   CODIFICACIÓN", heading)
+            v.row("devices", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+                v.button_styled("auto", if s.device == 0 { "● Automático" } else { "○ Automático" }, button, Msg.Auto)
+                v.button_styled("cpu", if s.device == 1 { "● CPU" } else { "○ CPU" }, button, Msg.Cpu)
+                v.button_styled("gpu", if s.device == 2 { "● GPU" } else { "○ GPU" }, button, Msg.Gpu)
+                v.button_styled("hybrid", if s.device == 3 { "● Híbrido" } else { "○ Híbrido" }, button, Msg.Hybrid)
+            }
+            if s.device == 0 {
+                v.label("Intenta codificar AV1 en la GPU. Si falla, usa la CPU.")
+            } else if s.device == 1 {
+                v.label("Usa la CPU para codificar AV1.")
+            } else if s.device == 2 {
+                v.label("Usa la GPU para codificar AV1, si es compatible.")
+            } else {
+                v.label("NVIDIA decodifica y escala el video. La CPU codifica AV1.")
+            }
+        }
+        v.col("action", ui.Box { w: .Fill, gap: 5.0 }.with_pad_all(6.0)) { mut v =>
+            v.label_styled("04   CONVERSIÓN", heading)
             v.row("actions", ui.Box { gap: 10.0 }) { mut v =>
                 v.button_styled("start", "Convertir a WebM", primary, Msg.Start)
                 v.button_styled("cancel", "Cancelar", button, Msg.Cancel)
@@ -94,10 +114,16 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
         Msg.Minimum => if s.status != 1 { s.mode = 0 }
         Msg.Balanced => if s.status != 1 { s.mode = 1 }
         Msg.Detail => if s.status != 1 { s.mode = 2 }
+        Msg.Auto => if s.status != 1 { s.device = 0 }
+        Msg.Cpu => if s.status != 1 { s.device = 1 }
+        Msg.Gpu => if s.status != 1 { s.device = 2 }
+        Msg.Hybrid => if s.status != 1 { s.device = 3 }
         Msg.Start => {
             if s.status != 1 {
                 if s.count == 0 {
                     s.detail = "Selecciona al menos un video."
+                } else if Bridge.device(s.device) != 1 {
+                    s.detail = "No se pudo configurar la codificación."
                 } else if Bridge.start(s.mode) == 1 {
                     s.status = 1
                     s.detail = "Conversión iniciada."

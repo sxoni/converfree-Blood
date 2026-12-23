@@ -14,3 +14,6 @@
 /pruebas/*
 !/pruebas/test.c
 .env*
+/release/
+/benchmark/*.mp4
+/benchmark/*.webm
