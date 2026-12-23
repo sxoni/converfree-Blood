@@ -1,6 +1,6 @@
 Package {
     name: "motor"
-    version: "1.1.0"
+    version: "1.2.0"
     entry: "motor.main"
     deps: [
         Dep { name: "ui", allow_ffi: true },
@@ -10,7 +10,7 @@ Package {
         symbols: ["curso_*"]
         windows: Link {
             c_sources: ["bridge.c"]
-            libs: ["comdlg32", "shell32"]
+            libs: ["comdlg32", "shell32", "bcrypt"]
         }
     }
 }

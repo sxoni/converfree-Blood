@@ -1,6 +1,7 @@
 namespace motor
 
 extern service Bridge {
+    fn prepare() -> i32 = "curso_prepare";
     fn pick() -> i32 = "curso_pick";
     fn device(device: i32) -> i32 = "curso_device";
     fn start(mode: i32) -> i32 = "curso_start";
@@ -10,7 +11,7 @@ extern service Bridge {
 }
 
 @derive(Copy, Eq)
-pub enum Msg { Pick, Minimum, Balanced, Detail, Auto, Cpu, Gpu, Hybrid, Start, Cancel, Refresh }
+pub enum Msg { Pick, Minimum, Balanced, Detail, Auto, Cpu, Gpu, Hybrid, Start, Cancel, Refresh, Retry }
 
 pub struct State {
     count: i32 = 0
@@ -72,8 +73,13 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.col("action", ui.Box { w: .Fill, gap: 5.0 }.with_pad_all(6.0)) { mut v =>
             v.label_styled("04   CONVERSIÓN", heading)
             v.row("actions", ui.Box { gap: 10.0 }) { mut v =>
-                v.button_styled("start", "Convertir a WebM", primary, Msg.Start)
-                v.button_styled("cancel", "Cancelar", button, Msg.Cancel)
+                if s.status != 5 && s.status != 6 {
+                    v.button_styled("start", "Convertir a WebM", primary, Msg.Start)
+                }
+                if s.status == 6 {
+                    v.button_styled("retry", "Reintentar", primary, Msg.Retry)
+                }
+                if s.status == 1 { v.button_styled("cancel", "Cancelar", button, Msg.Cancel) }
             }
             v.label(s.detail)
             v.label("Los archivos se guardan junto a los originales.")
@@ -89,6 +95,12 @@ fn refresh(mut s: State) needs { Bridge } {
     let len = if n > 4096 { 4096 } else { n }
     if len > 0 {
         s.detail = std.text.from_utf8_slice(bytes.items.slice_mut(0, len)) ?? "No se pudo leer el estado."
+    } else if s.status == 5 {
+        s.detail = "Descargando FFmpeg..."
+    } else if s.status == 6 {
+        s.detail = "No se pudo instalar FFmpeg. Inténtalo de nuevo."
+    } else if s.status == 0 {
+        s.detail = "FFmpeg está listo."
     } else if s.status == 1 {
         s.detail = "Conversión en curso."
     } else if s.status == 2 {
@@ -100,14 +112,14 @@ fn refresh(mut s: State) needs { Bridge } {
     }
 }
 
-fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
+fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) needs { Bridge } {
     match move msg {
         Msg.Pick => {
             if s.status != 1 {
                 let count = Bridge.pick()
                 if count > 0 {
                     s.count = count
-                    s.detail = "Videos listos para convertir."
+                    if s.status != 5 && s.status != 6 { s.detail = "Videos listos para convertir." }
                 }
             }
         }
@@ -119,7 +131,7 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
         Msg.Gpu => if s.status != 1 { s.device = 2 }
         Msg.Hybrid => if s.status != 1 { s.device = 3 }
         Msg.Start => {
-            if s.status != 1 {
+            if s.status != 1 && s.status != 5 && s.status != 6 {
                 if s.count == 0 {
                     s.detail = "Selecciona al menos un video."
                 } else if Bridge.device(s.device) != 1 {
@@ -127,7 +139,6 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
                 } else if Bridge.start(s.mode) == 1 {
                     s.status = 1
                     s.detail = "Conversión iniciada."
-                    cmds.after(std.time.Duration { ns: 500000000 }, Msg.Refresh)
                 } else {
                     s.detail = "No se pudo iniciar la conversión."
                 }
@@ -139,19 +150,35 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
                 refresh(mut s)
             }
         }
-        Msg.Refresh => {
-            if s.status == 1 {
+        Msg.Retry => {
+            if s.status == 6 {
+                let _ = Bridge.prepare()
                 refresh(mut s)
-                if s.status == 1 {
-                    cmds.after(std.time.Duration { ns: 500000000 }, Msg.Refresh)
-                }
             }
         }
+        Msg.Refresh => {
+            if s.status == 1 || s.status == 5 { refresh(mut s) }
+        }
+    }
+}
+
+@derive(Copy, Eq)
+pub enum WindowId { Main }
+
+fn shell(s: State, mut sh: ui.app.Shell<WindowId, Msg>) {
+    sh.window(WindowId.Main, "CursoWebM", 760.0, 580.0)
+    if s.status == 1 || s.status == 5 {
+        sh.every("progress", std.time.Duration { ns: 500000000 }, Msg.Refresh)
     }
 }
 
 pub fn main() -> u8 {
     provide { Bridge, ui.WindowHost } {
-        ui.app.run("CursoWebM", 760.0, 650.0, State {}, draw, { mut s, move msg, mut cmds => on(mut s, move msg, mut cmds) })
+        let state = State {}
+        if Bridge.prepare() != 1 { refresh(mut state) }
+        let runner = ui.app.Runner.open<WindowId, Msg>()
+        defer runner.close()
+        while runner.next(mut state, shell, { _id, s, mut v => draw(s, mut v) }, { mut s, move msg, mut cmds => on(mut s, move msg, mut cmds) }) {}
+        0
     }
 }

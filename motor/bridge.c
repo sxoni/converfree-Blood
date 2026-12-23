@@ -24,6 +24,8 @@ static void message(const char *s){lock();strncpy_s(msg,sizeof(msg),s,_TRUNCATE)
 static int stopped(void){int x;lock();x=cancelled;unlock();return x;}
 static wchar_t *copy(const wchar_t *s){size_t n=wcslen(s)+1;wchar_t *p=malloc(n*sizeof(wchar_t));if(p)memcpy(p,s,n*sizeof(wchar_t));return p;}
 static uint64_t size_of(const wchar_t *p){WIN32_FILE_ATTRIBUTE_DATA d;if(!GetFileAttributesExW(p,GetFileExInfoStandard,&d))return 0;return ((uint64_t)d.nFileSizeHigh<<32)|d.nFileSizeLow;}
+#include "setup.h"
+
 static void progress(const wchar_t *path,int i,double pct){
  char name[1024],s[2048];const wchar_t *p=wcsrchr(path,L'\\');
  if(!WideCharToMultiByte(CP_UTF8,0,p?p+1:path,-1,name,sizeof(name),NULL,NULL))strcpy_s(name,sizeof(name),"video");
@@ -126,7 +128,7 @@ static DWORD WINAPI worker(LPVOID arg){
 }
 int curso_pick(void){
  OPENFILENAMEW ofn;wchar_t *selection,*p;int j,found;
- lock();if(state==1){unlock();return 0;}unlock();
+ lock();if(state==1||state==5||state==6){unlock();return 0;}unlock();
  selection=calloc(N,sizeof(wchar_t));if(!selection){message("No hay memoria suficiente.");return 0;}
  ZeroMemory(&ofn,sizeof(ofn));ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();
  ofn.lpstrFilter=L"Videos\0*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.mpeg;*.mpg;*.wmv\0Todos los archivos\0*.*\0\0";
@@ -139,7 +141,7 @@ int curso_pick(void){
 }
 int curso_device(int value){lock();if(state==1||value<0||value>3){unlock();return 0;}device=value;unlock();return 1;}
 int curso_start(int mode){
- HANDLE thread;lock();if(state==1||!count||mode<0||mode>2){unlock();return 0;}
+ HANDLE thread;lock();if(state==1||state==5||state==6||!count||mode<0||mode>2){unlock();return 0;}
  cancelled=0;state=1;strcpy_s(msg,sizeof(msg),"Preparando conversión...");
  thread=CreateThread(NULL,4194304,worker,(LPVOID)(intptr_t)mode,0,NULL);
  if(!thread){state=3;strcpy_s(msg,sizeof(msg),"No se pudo iniciar la conversión.");unlock();return 0;}

@@ -5,7 +5,7 @@ cd /src
 cp /work/cc .
 chmod +x cc
 cp /work/workspace.blood .
-cp /work/motor/*.blood /work/motor/bridge.c motor/
+cp /work/motor/*.blood /work/motor/bridge.c /work/motor/setup.h motor/
 cp -r /work/blood-0.0.19/pkg/abi /work/blood-0.0.19/pkg/ui pkg/
 sed -i "/test_deps:/d" pkg/ui/package.blood
 find pkg -name "*_tests.blood" -delete

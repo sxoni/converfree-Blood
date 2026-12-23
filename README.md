@@ -4,11 +4,15 @@ Conversor de videos para Windows x64 con interfaz nativa en [Blood](https://gith
 
 **[Descargar CursoWebM.exe para Windows x64](https://github.com/sxoni/converfree-Blood/releases/latest/download/CursoWebM.exe)** · [Versiones y sumas SHA-256](https://github.com/sxoni/converfree-Blood/releases)
 
-Necesitas [FFmpeg para Windows x64](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip). Extrae `bin/ffmpeg.exe` del ZIP y colócalo junto a `CursoWebM.exe`. Para ejecutar la aplicación puedes prescindir de Docker y del compilador de Blood.
+**Primera apertura.** Guarda el ejecutable en una carpeta donde puedas escribir. Si falta `ffmpeg.exe`, CursoWebM descarga [FFmpeg 9.1 Full para Windows x64](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) desde GitHub, verifica el archivo comprimido y el ejecutable mediante SHA-256 y coloca `ffmpeg.exe` en esa carpeta. La descarga es de 75,5 MB. Reserva al menos 320 MB libres para la instalación.
+
+Si ya tienes FFmpeg junto al conversor, se conserva y la aplicación funciona sin conexión. Para actualizar CursoWebM, cierra la versión anterior y reemplaza solo `CursoWebM.exe`. Puedes mover la carpeta completa a otro equipo compatible.
+
+La instalación usa `curl.exe` y `tar.exe` de Windows. Si falla, revisa la conexión, los permisos y el espacio disponible y pulsa **Reintentar**. También puedes extraer manualmente `bin/ffmpeg.exe` de la compilación Full y colocarlo junto al conversor. La edición Essentials de Gyan carece de SVT-AV1.
 
 ## Uso
 
-1. Abre `CursoWebM.exe` con `ffmpeg.exe` en la misma carpeta.
+1. Abre `CursoWebM.exe` y espera a que termine la preparación inicial.
 2. Pulsa **Seleccionar videos**. Puedes elegir varios archivos de una carpeta.
 3. Elige un perfil y un modo de codificación. Pulsa **Convertir a WebM**.
 
@@ -63,13 +67,14 @@ Necesitas Docker Desktop en modo de contenedores Linux, Git, curl y tar. Ejecuta
    .\compilar.cmd
    ```
 
-4. Descarga una [compilación de FFmpeg para Windows](https://ffmpeg.org/download.html#build-windows) con `libsvtav1` y `libopus`. Copia `ffmpeg.exe` en `CursoWebM\` junto a `CursoWebM.exe`. Se probó con FFmpeg 9.0.1. Para usar el conversor solo necesitas la carpeta de salida y un equipo Windows compatible con Direct3D 12.
+4. Abre `CursoWebM\CursoWebM.exe` en Windows x64 con Direct3D 12. La primera ejecución prepara FFmpeg si falta.
 
 ## Código y pruebas
 
 - [motor/main.blood](motor/main.blood) implementa la ventana, los perfiles y la actualización del progreso.
+- [motor/setup.h](motor/setup.h) gestiona la descarga, las comprobaciones de integridad y la instalación local de FFmpeg.
 - [motor/bridge.c](motor/bridge.c) conecta el selector de Windows, la cola de archivos y el proceso de FFmpeg.
-- [pruebas/test.c](pruebas/test.c) permite probar el puente por separado. Compílalo como aplicación de consola de Windows con `comdlg32` y `user32`. Coloca el ejecutable junto a FFmpeg. Recibe el modo (0–3 según la tabla), el perfil (0–2), la ruta del video y, opcionalmente, milisegundos hasta cancelar.
+- [pruebas/test.c](pruebas/test.c) permite probar el puente por separado. Compílalo como aplicación de consola de Windows con `comdlg32`, `user32` y `bcrypt`. Coloca el ejecutable junto a FFmpeg. Recibe el modo (0–3 según la tabla), el perfil (0–2), la ruta del video y, opcionalmente, milisegundos hasta cancelar.
 
 Para comprobar la aplicación, convierte un MP4 corto dos veces. Deben aparecer dos WebM reproducibles y el MP4 debe permanecer intacto. Comprueba también el texto pequeño y el audio.
 
