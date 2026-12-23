@@ -1,0 +1,16 @@
+/.xwin-cache/
+/sdk/
+/blood-*/
+/xwin-*/
+/CursoWebM/
+*.tar.gz
+*.log
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+.blood/
+/pruebas/*
+!/pruebas/test.c
+.env*

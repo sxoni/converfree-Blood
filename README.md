@@ -1,0 +1,59 @@
+# converfree-Blood
+
+Conversor de videos para Windows x64 con interfaz nativa en [Blood](https://github.com/anomalyco/blood/tree/v0.0.19/pkg/ui). La aplicación se llama **CursoWebM** y comprime grabaciones de cursos con AV1 y audio Opus mono. Todo se procesa en tu equipo.
+
+## Uso
+
+1. Abre `CursoWebM.exe` con `ffmpeg.exe` en la misma carpeta.
+2. Pulsa **Seleccionar videos**. Puedes elegir varios archivos de una carpeta.
+3. Elige un perfil y pulsa **Convertir a WebM**.
+
+Los archivos se procesan en serie y se guardan junto a los originales. Si ya existe el nombre de destino, la aplicación añade un número. Usa **Cancelar** para detener el lote antes de cerrar la ventana.
+
+| Perfil | Resolución máxima | FPS máximos | CRF | Audio | Uso recomendado |
+| --- | --- | ---: | ---: | ---: | --- |
+| Mínimo | 1280 × 720 | 15 | 41 | 28 kb/s | Diapositivas y clases habladas |
+| Equilibrado | 1920 × 1080 | 24 | 35 | 40 kb/s | Tutoriales con texto pequeño |
+| Detalle | Original, ajustada a dimensiones pares | 30 | 30 | 56 kb/s | Código y capturas detalladas |
+
+El tamaño final depende de la fuente. Prueba una lección antes de convertir un curso completo. Se conserva la primera pista de video y, si existe, la primera pista de audio. Los subtítulos independientes y las pistas de audio adicionales quedan fuera del WebM. Un archivo incompatible detiene el lote.
+
+## Compilar en Windows x64
+
+Necesitas Docker Desktop en modo de contenedores Linux, Git, curl y tar. Ejecuta los comandos desde la raíz del repositorio en PowerShell.
+
+1. Crea la imagen con Blood 0.0.19, Clang 18 y LLD.
+
+   ```powershell
+   docker build -t blood-local:0.0.19-lld .
+   ```
+
+2. Descarga [xwin 0.10.0 para Windows x64](https://github.com/Jake-Shadle/xwin/releases/tag/0.10.0), extrae el archivo y coloca `xwin.exe` en la raíz. Revisa la licencia de Microsoft que presenta xwin antes de continuar.
+
+   ```powershell
+   .\xwin.exe --arch x86_64 splat --disable-symlinks --output sdk
+   ```
+
+   Si Windows devuelve el error 1314 al crear enlaces simbólicos, activa el modo de desarrollador o ejecuta xwin en una terminal con permisos para crearlos. La compilación busca los encabezados y bibliotecas en `sdk/crt` y `sdk/sdk`.
+
+3. Compila. El script descarga las fuentes de Blood 0.0.19 si faltan y ejecuta las comprobaciones de Blood dentro del contenedor.
+
+   ```powershell
+   .\compilar.cmd
+   ```
+
+4. Descarga una [compilación de FFmpeg para Windows](https://ffmpeg.org/download.html#build-windows) con `libsvtav1` y `libopus`. Copia `ffmpeg.exe` en `CursoWebM\` junto a `CursoWebM.exe`. Se probó con FFmpeg 9.0.1. Para usar el conversor solo necesitas la carpeta de salida y un equipo Windows compatible con Direct3D 12.
+
+## Código y pruebas
+
+- [motor/main.blood](motor/main.blood) implementa la ventana, los perfiles y la actualización del progreso.
+- [motor/bridge.c](motor/bridge.c) conecta el selector de Windows, la cola de archivos y el proceso de FFmpeg.
+- [pruebas/test.c](pruebas/test.c) permite probar el puente por separado. Espera un archivo local `pruebas/curso_sintetico.mp4` y un ejecutable de prueba junto a FFmpeg, iniciado desde la raíz.
+
+Para comprobar la aplicación, convierte un MP4 corto dos veces. Deben aparecer dos WebM reproducibles y el MP4 debe permanecer intacto. Comprueba también el texto pequeño y el audio.
+
+## Licencia
+
+Código del proyecto bajo la [licencia MIT](LICENSE).
+
+[Blood](BLOOD-LICENSE.txt) usa la licencia MIT. FFmpeg se ejecuta como programa externo y su licencia depende de la compilación elegida. El repositorio no distribuye FFmpeg, el SDK de Windows ni las bibliotecas de Microsoft.

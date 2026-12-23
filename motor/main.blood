@@ -1,0 +1,131 @@
+namespace motor
+
+extern service Bridge {
+    fn pick() -> i32 = "curso_pick";
+    fn start(mode: i32) -> i32 = "curso_start";
+    fn cancel() -> i32 = "curso_cancel";
+    fn status() -> i32 = "curso_status";
+    fn name(mut dst: [u8]) -> u64 = "curso_name";
+}
+
+@derive(Copy, Eq)
+pub enum Msg { Pick, Minimum, Balanced, Detail, Start, Cancel, Refresh }
+
+pub struct State {
+    count: i32 = 0
+    mode: i32 = 0
+    status: i32 = 0
+    detail: str = "Selecciona uno o varios videos para comenzar."
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let title = v.style(ui.Style.plain().with_font(ui.Font.sized(25.0, 0)).with_color(ui.Color.from_rgb(0xf5f4f1, 1.0)))
+    let heading = v.style(ui.Style.plain().with_font(ui.Font.sized(13.0, 0)).with_color(ui.Color.from_rgb(0x9da8b6, 1.0)))
+    let button = v.style(ui.Style.plain().with_bg(ui.Color.from_rgb(0x303a49, 1.0)).with_hover_bg(ui.Color.from_rgb(0x465467, 1.0)).with_color(ui.Color.from_rgb(0xffffff, 1.0)).with_pad_xy(14.0, 9.0).with_radius(7.0))
+    let primary = v.style(ui.Style.plain().with_bg(ui.Color.from_rgb(0x517cd9, 1.0)).with_hover_bg(ui.Color.from_rgb(0x6790ed, 1.0)).with_color(ui.Color.from_rgb(0xffffff, 1.0)).with_pad_xy(14.0, 9.0).with_radius(7.0))
+    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 18.0 }.with_pad_all(30.0)) { mut v =>
+        v.label_styled("CursoWebM", title)
+        v.col("files", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
+            v.label_styled("01   ARCHIVOS", heading)
+            v.button_styled("pick", "Seleccionar videos", button, Msg.Pick)
+            if s.count > 0 {
+                v.label("${s.count} archivo(s) seleccionado(s)")
+            } else {
+                v.label("Puedes seleccionar varios archivos a la vez.")
+            }
+        }
+        v.col("profiles", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
+            v.label_styled("02   CALIDAD", heading)
+            v.row("choices", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+                v.button_styled("min", if s.mode == 0 { "● Mínimo" } else { "○ Mínimo" }, button, Msg.Minimum)
+                v.button_styled("balanced", if s.mode == 1 { "● Equilibrado" } else { "○ Equilibrado" }, button, Msg.Balanced)
+                v.button_styled("detail", if s.mode == 2 { "● Detalle" } else { "○ Detalle" }, button, Msg.Detail)
+            }
+            if s.mode == 0 {
+                v.label("720p · 15 fps · archivo más pequeño")
+            } else if s.mode == 1 {
+                v.label("1080p · 24 fps · balance entre tamaño y calidad")
+            } else {
+                v.label("Resolución original · 30 fps · mayor detalle")
+            }
+        }
+        v.col("action", ui.Box { w: .Fill, gap: 8.0 }.with_pad_all(16.0)) { mut v =>
+            v.label_styled("03   CONVERSIÓN", heading)
+            v.row("actions", ui.Box { gap: 10.0 }) { mut v =>
+                v.button_styled("start", "Convertir a WebM", primary, Msg.Start)
+                v.button_styled("cancel", "Cancelar", button, Msg.Cancel)
+            }
+            v.label(s.detail)
+            v.label("Los archivos se guardan junto a los originales.")
+        }
+    }
+}
+
+fn refresh(mut s: State) needs { Bridge } {
+    s.status = Bridge.status()
+    let bytes: Vec<u8> = Vec.new()
+    for _ in 0..4096 { bytes.push(0) }
+    let n = Bridge.name(mut bytes.items.slice_mut(0, 4096))
+    let len = if n > 4096 { 4096 } else { n }
+    if len > 0 {
+        s.detail = std.text.from_utf8_slice(bytes.items.slice_mut(0, len)) ?? "No se pudo leer el estado."
+    } else if s.status == 1 {
+        s.detail = "Conversión en curso."
+    } else if s.status == 2 {
+        s.detail = "Conversión terminada."
+    } else if s.status == 3 {
+        s.detail = "No se pudo completar la conversión."
+    } else if s.status == 4 {
+        s.detail = "Conversión cancelada."
+    }
+}
+
+fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { Bridge } {
+    match move msg {
+        Msg.Pick => {
+            if s.status != 1 {
+                let count = Bridge.pick()
+                if count > 0 {
+                    s.count = count
+                    s.detail = "Videos listos para convertir."
+                }
+            }
+        }
+        Msg.Minimum => if s.status != 1 { s.mode = 0 }
+        Msg.Balanced => if s.status != 1 { s.mode = 1 }
+        Msg.Detail => if s.status != 1 { s.mode = 2 }
+        Msg.Start => {
+            if s.status != 1 {
+                if s.count == 0 {
+                    s.detail = "Selecciona al menos un video."
+                } else if Bridge.start(s.mode) == 1 {
+                    s.status = 1
+                    s.detail = "Conversión iniciada."
+                    cmds.after(std.time.Duration { ns: 500000000 }, Msg.Refresh)
+                } else {
+                    s.detail = "No se pudo iniciar la conversión."
+                }
+            }
+        }
+        Msg.Cancel => {
+            if s.status == 1 {
+                let _ = Bridge.cancel()
+                refresh(mut s)
+            }
+        }
+        Msg.Refresh => {
+            if s.status == 1 {
+                refresh(mut s)
+                if s.status == 1 {
+                    cmds.after(std.time.Duration { ns: 500000000 }, Msg.Refresh)
+                }
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { Bridge, ui.WindowHost } {
+        ui.app.run("CursoWebM", 760.0, 650.0, State {}, draw, { mut s, move msg, mut cmds => on(mut s, move msg, mut cmds) })
+    }
+}

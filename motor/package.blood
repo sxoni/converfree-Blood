@@ -1,0 +1,16 @@
+Package {
+    name: "motor"
+    version: "1.0.0"
+    entry: "motor.main"
+    deps: [
+        Dep { name: "ui", allow_ffi: true },
+        Dep { name: "ui.app", allow_ffi: true }
+    ]
+    ffi: Ffi {
+        symbols: ["curso_*"]
+        windows: Link {
+            c_sources: ["bridge.c"]
+            libs: ["comdlg32", "shell32"]
+        }
+    }
+}
